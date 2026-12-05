@@ -26,7 +26,8 @@ const RULES: Rule[] = [
   {
     type: "informational",
     re: /\b(general\s+liability\s+(?:insurance|coverage)|workers'?\s+compensation(?:\s+insurance)?|insurance\s+(?:coverage|policy)\s+limit|coverage\s+limit|policy\s+limit|insured\s+(?:for|up\s+to)|bond(?:ed|ing)\s+(?:for|limit|coverage)|tax\s+(credit|incentive|rebate|deduction|exempt(ion)?)|federal\s+(credit|incentive)|utility\s+(rebate|incentive)|may\s+(qualify|apply)|could\s+(qualify|save)|potential(ly)?\s+(savings|credit|rebate)|estimated\s+(savings|rebate|credit)|energy\s+star\s+(rebate|credit)|financing|monthly\s+payment|per\s+month|apr\b)/i,
-    reason: "Speculative incentive, financing figure, or estimate: not a billed amount, so it does not change the total",
+    reason:
+      "Speculative incentive, financing figure, or estimate: not a billed amount, so it does not change the total",
   },
   {
     type: "payment",
@@ -46,11 +47,11 @@ const RULES: Rule[] = [
   {
     type: "project_total",
     re: /^\s*(total|totals|balance|total\s+due|total\s+price|total\s+cost|total\s+amount|net\s+total)\s*[:.\-–—]*\s*$/i,
-    reason: "Bare \"Total\" line: the stated final total, a checkpoint, never a charge",
+    reason: 'Bare "Total" line: the stated final total, a checkpoint, never a charge',
   },
   {
     type: "document_subtotal",
-    re: /\b(page\s*\d+\s*sub-?total|sub-?total\s*(page|carried|forward)|carried\s+forward|brought\s+forward|(contractor|project|job|all|combined|net|pre-?tax|before\s+tax)\s+sub-?total|sub-?total\s*(before|pre|excl)|total\s+before\s+tax|pre-?tax\s+total)/i,
+    re: /^\s*sub-?total\s*$|\b(page\s*\d+\s*sub-?total|sub-?total\s*(page|carried|forward)|carried\s+forward|brought\s+forward|(contractor|project|job|all|combined|net|pre-?tax|before\s+tax)\s+sub-?total|sub-?total\s*(before|pre|excl)|total\s+before\s+tax|pre-?tax\s+total)/i,
     reason: "Document-level subtotal: a checkpoint over multiple sections",
   },
   {
@@ -87,15 +88,16 @@ const PAYMENT_MILESTONE =
   /\b(?:materials?|equipment)\s+delivery\b|\bjob\s+start\b|\btear[-\s]?off\s+completion\b|\b(?:at|upon|on)\s+(?:delivery|job\s+start|completion|signing|acceptance|tear[-\s]?off)\b/i;
 const PERCENTAGE = /\b\d{1,3}(?:\.\d+)?\s*%/;
 
-export function classifyLine(
-  text: string,
-  amountCents: number
-): { type: RowType; reason: string } {
+export function classifyLine(text: string, amountCents: number): { type: RowType; reason: string } {
   const t = text.toLowerCase();
   // A percentage tied to a project milestone is a staged payment, even when
   // the milestone wording ("materials delivery / job start") also resembles a fee.
   if (PERCENTAGE.test(t) && PAYMENT_MILESTONE.test(t)) {
-    return { type: "payment", reason: "Percentage-based milestone payment: a portion of the quoted price, not an additional charge" };
+    return {
+      type: "payment",
+      reason:
+        "Percentage-based milestone payment: a portion of the quoted price, not an additional charge",
+    };
   }
   for (const rule of RULES) {
     if (rule.re.test(t)) return { type: rule.type, reason: rule.reason };
@@ -114,7 +116,6 @@ function describe(line: string, firstMoneyIndex: number): string {
     .trim();
 }
 
-
 /**
  * Prose and conditional amounts are NOT billed rows. Examples:
  *   "Decking replacement at $95 per sheet, up to 10 sheets"   (a unit rate, not a charge)
@@ -124,19 +125,29 @@ function describe(line: string, firstMoneyIndex: number): string {
  * is followed by more than a few words, or the line reads as a sentence with a condition,
  * we record it as informational so it can never move the totals.
  */
-const RATE_AFTER = /^\s*(?:\/|per\b|each\b|ea\b|a\s+(?:sheet|sq|square|foot|ft|hour|hr|day|unit|linear)|an?\s+hour|\bper\b)/i;
-const CONDITIONAL = /\b(if|when|unless|should|provided|in\s+the\s+event|may\s+(be|apply)|will\s+(be\s+)?(billed|charged|apply)|applies|applicable|after\s+\d+|up\s+to|not\s+to\s+exceed|optional|available|offer|only\s+if|whichever)\b/i;
+const RATE_AFTER =
+  /^\s*(?:\/|per\b|each\b|ea\b|a\s+(?:sheet|sq|square|foot|ft|hour|hr|day|unit|linear)|an?\s+hour|\bper\b)/i;
+const CONDITIONAL =
+  /\b(if|when|unless|should|provided|in\s+the\s+event|may\s+(be|apply)|will\s+(be\s+)?(billed|charged|apply)|applies|applicable|after\s+\d+|up\s+to|not\s+to\s+exceed|optional|available|offer|only\s+if|whichever)\b/i;
 
 function isProseAmount(line: string, last: { raw: string; index: number }): boolean {
   const after = line.slice(last.index + last.raw.length).trim();
   if (RATE_AFTER.test(after)) return true; // "$95 per sheet"
-  const wordsAfter = after.replace(/[.,;:]+$/g, "").split(/\s+/).filter(Boolean).length;
+  const wordsAfter = after
+    .replace(/[.,;:]+$/g, "")
+    .split(/\s+/)
+    .filter(Boolean).length;
   if (wordsAfter >= 3 && CONDITIONAL.test(line)) return true; // "$500 off if paid in cash"
-  if (/\b(of|for|at|is|are|will|would|can|may)\s*\$/i.test(line.slice(0, last.index + 1)) && wordsAfter >= 2) return true; // "Deposit of $6,000 due at signing"
+  if (
+    /\b(of|for|at|is|are|will|would|can|may)\s*\$/i.test(line.slice(0, last.index + 1)) &&
+    wordsAfter >= 2
+  )
+    return true; // "Deposit of $6,000 due at signing"
   return false;
 }
 
 const QTY_RE = /(\d+(?:\.\d+)?)\s*(?:x|×|@)\s*\$?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?)/i;
+const TABLE_QTY_RE = /(\d+(?:\.\d+)?)\s*(SQ|LF|PC|EA|LS|HR|HRS|FT|SF|SY|CY|GAL|LB|BOX|ROLL)\b/i;
 
 /** Detect a category from the nearest preceding header-like line (no amount, short, title-ish). */
 function isHeader(line: string): boolean {
@@ -149,7 +160,9 @@ function isHeader(line: string): boolean {
   const letters = t.replace(/[^A-Za-z]/g, "");
   if (!letters) return false;
   const upper = letters.replace(/[^A-Z]/g, "").length / letters.length;
-  const titleCase = words.every((w) => /^[A-Z0-9&(\/]/.test(w) || /^(and|of|the|for|&|to)$/i.test(w));
+  const titleCase = words.every(
+    (w) => /^[A-Z0-9&(/]/.test(w) || /^(and|of|the|for|&|to)$/i.test(w),
+  );
   return upper > 0.7 || titleCase;
 }
 
@@ -175,15 +188,27 @@ export function buildRows(pages: PageText[]): LedgerRow[] {
       // If a qty x unit pattern exists, the unit price is the earlier figure.
       const last = monies[monies.length - 1];
       let desc = describe(line, monies[0].index);
+      const tableQty = line.match(TABLE_QTY_RE);
+      if (tableQty) {
+        const suffixIndex = desc.lastIndexOf(tableQty[0]);
+        if (suffixIndex >= 0) desc = desc.slice(0, suffixIndex).trim();
+      }
       if (!desc) desc = line.replace(last.raw, "").trim() || "Unlabeled amount";
 
       let { type, reason } = classifyLine(desc || line, last.cents);
 
       // Prose/conditional amounts never touch the totals, EXCEPT payment-schedule rows,
       // which are classified separately and are already non-additive.
-      if (isProseAmount(line, last) && type !== "payment" && type !== "deposit" && type !== "project_total" && type !== "tax") {
+      if (
+        isProseAmount(line, last) &&
+        type !== "payment" &&
+        type !== "deposit" &&
+        type !== "project_total" &&
+        type !== "tax"
+      ) {
         type = "informational";
-        reason = "Appears inside a sentence (a rate, condition, or contingent offer), not a billed row, so it is not added to the total";
+        reason =
+          "Appears inside a sentence (a rate, condition, or contingent offer), not a billed row, so it is not added to the total";
       }
 
       // A negative amount on an ambiguous charge is a credit.
@@ -199,10 +224,14 @@ export function buildRows(pages: PageText[]): LedgerRow[] {
       let qty: number | undefined;
       let unitCents: number | undefined;
       const qm = line.match(QTY_RE);
-      if (qm && (type === "line_item" || type === "fee")) {
+      if ((type === "line_item" || type === "fee") && qm) {
         qty = parseFloat(qm[1]);
         const u = parseCents(qm[2].includes(".") ? qm[2] : qm[2] + ".00");
         if (u !== null) unitCents = u;
+      } else if ((type === "line_item" || type === "fee") && tableQty && monies.length >= 2) {
+        // Common contractor table: quantity/unit, unit price, then extended amount.
+        qty = parseFloat(tableQty[1]);
+        unitCents = Math.abs(monies[0].cents);
       }
 
       rows.push({

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { validateFiles } from "@/lib/quotecheck-samples";
 import { analyzePages } from "@/lib/quotecheck-engine/analyze";
 import { compareQuotes } from "@/lib/quotecheck-engine/compare";
-import { extractPdf, textToPages } from "@/lib/quotecheck-engine/extract";
+import { extractPdf, MAX_PDF_PAGES, textToPages } from "@/lib/quotecheck-engine/extract";
 import { mergeAi, requestAiReview } from "@/lib/quotecheck-engine/use-ai-review";
 import type { Analysis } from "@/lib/quotecheck-engine/types";
 import { LiveAnalysisReport } from "@/components/quotecheck/live-analysis-report";
@@ -31,7 +31,9 @@ export function QuoteInput() {
       return;
     }
     if (next.some((file) => file.size > MAX_PDF_BYTES)) {
-      setMessage("Each PDF must be 30 MB or smaller. Split larger documents and review them separately.");
+      setMessage(
+        "Each PDF must be 30 MB or smaller. Split larger documents and review them separately.",
+      );
       return;
     }
     setFiles(next);
@@ -74,11 +76,18 @@ export function QuoteInput() {
       setAnalyses(completed);
       setProgress("");
       if (completed.every((result) => result.rows.length === 0)) {
-        setMessage("The files were opened, but no line-item amounts were recognized. Try a clearer PDF or paste the quote text.");
+        setMessage(
+          "The files were opened, but no line-item amounts were recognized. Try a clearer PDF or paste the quote text.",
+        );
       }
     } catch (error) {
       console.error("Local quote analysis failed", error);
-      setMessage("QuoteCheck couldn't read this file. Try another PDF or paste the quote text. Your file was not uploaded.");
+      const reason = error instanceof Error ? error.message : "";
+      setMessage(
+        reason.startsWith("This PDF has more than " + MAX_PDF_PAGES + " pages.")
+          ? reason
+          : "QuoteCheck couldn't read this file. Try another PDF or paste the quote text. Your file was not uploaded.",
+      );
       setProgress("");
     } finally {
       setAnalyzing(false);
@@ -211,25 +220,52 @@ export function QuoteInput() {
             </Button>
           </div>
         )}
-        {progress ? <p className="input-message" role="status">{progress}</p> : null}
-        {message ? <p className="input-message" role="status">{message}</p> : null}
+        {progress ? (
+          <p className="input-message" role="status">
+            {progress}
+          </p>
+        ) : null}
+        {message ? (
+          <p className="input-message" role="status">
+            {message}
+          </p>
+        ) : null}
         <div className="upload-privacy">
-          <LockKeyhole size={12} /> PDF text extraction, OCR, and the standard analysis run on this device. Nothing is uploaded.
+          <LockKeyhole size={12} /> PDF text extraction, OCR, and the standard analysis run on this
+          device. Nothing is uploaded.
         </div>
       </div>
 
       {comparison ? (
         <div className="mt-8 w-full rounded-2xl border border-border bg-card p-5 sm:p-6">
-          <span className="text-xs font-semibold uppercase tracking-widest text-primary">Bid comparison</span>
+          <span className="text-xs font-semibold uppercase tracking-widest text-primary">
+            Bid comparison
+          </span>
           <h2 className="mt-2 font-serif text-2xl">{comparison.headline}</h2>
-          {comparison.insights.map((insight) => <p key={insight} className="mt-2 text-sm text-muted-foreground">{insight}</p>)}
+          {comparison.insights.map((insight) => (
+            <p key={insight} className="mt-2 text-sm text-muted-foreground">
+              {insight}
+            </p>
+          ))}
           <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {comparison.bids.map((bid) => (
               <div key={bid.index} className="rounded-xl border border-border p-4">
                 <p className="text-sm font-semibold">{bid.name}</p>
-                <p className="mt-1 font-mono text-2xl">{new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(bid.totalCents / 100)}</p>
-                <p className="mt-2 text-xs text-muted-foreground">Trust score: <strong className="text-foreground">{bid.score}/100 ({bid.grade})</strong></p>
-                <p className="mt-1 text-xs text-muted-foreground">{bid.exclusions} exclusions · {bid.gaps} scope gaps · {bid.critical} critical flags</p>
+                <p className="mt-1 font-mono text-2xl">
+                  {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
+                    bid.totalCents / 100,
+                  )}
+                </p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Trust score:{" "}
+                  <strong className="text-foreground">
+                    {bid.score}/100 ({bid.grade})
+                  </strong>
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {bid.exclusions} exclusions · {bid.gaps} scope gaps · {bid.critical} critical
+                  flags
+                </p>
               </div>
             ))}
           </div>
@@ -238,7 +274,11 @@ export function QuoteInput() {
 
       {analyses.map((analysis, index) => (
         <div className="w-full" key={`${analysis.fileName}-${index}`}>
-          {analyses.length > 1 ? <p className="mt-8 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Quote {index + 1} of {analyses.length}</p> : null}
+          {analyses.length > 1 ? (
+            <p className="mt-8 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              Quote {index + 1} of {analyses.length}
+            </p>
+          ) : null}
           <LiveAnalysisReport
             analysis={analysis}
             sourceFile={mode === "pdf" ? files[index] : undefined}

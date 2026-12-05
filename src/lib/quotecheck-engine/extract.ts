@@ -47,59 +47,109 @@ function groupIntoLines(frags: Frag[]): string[] {
   });
 }
 
+export const MAX_PDF_PAGES = 200;
+
 export async function extractPdf(file: File, onProgress?: Progress): Promise<PageText[]> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs";
 
   const data = new Uint8Array(await file.arrayBuffer());
-  const doc = await pdfjs.getDocument({ data }).promise;
-  const pages: PageText[] = [];
-  const scannedPages: number[] = [];
+  const doc = await pdfjs.getDocument({
+    data,
+    cMapUrl: "/pdfjs/cmaps/",
+    cMapPacked: true,
+    standardFontDataUrl: "/pdfjs/standard_fonts/",
+    iccUrl: "/pdfjs/iccs/",
+    wasmUrl: "/pdfjs/wasm/",
+  }).promise;
 
-  for (let n = 1; n <= doc.numPages; n++) {
-    onProgress?.({ stage: `Reading page ${n} of ${doc.numPages}`, pct: (n - 1) / doc.numPages });
-    const page = await doc.getPage(n);
-    const content = await page.getTextContent();
-    const frags: Frag[] = [];
-    for (const item of content.items) {
-      if (!("str" in item)) continue;
-      const t = item.transform;
-      frags.push({ str: item.str, x: t[4], y: t[5], w: item.width, h: Math.abs(item.height) || Math.abs(t[3]) || 10 });
+  try {
+    if (doc.numPages > MAX_PDF_PAGES) {
+      throw new Error(
+        "This PDF has more than " +
+          MAX_PDF_PAGES +
+          " pages. Split it into smaller documents and try again.",
+      );
     }
-    const lines = groupIntoLines(frags).filter((l) => l.trim());
-    const chars = lines.join("").replace(/\s/g, "").length;
-    if (chars < 25) scannedPages.push(n);
-    pages.push({ page: n, lines, ocr: false });
-  }
 
-  if (scannedPages.length) {
-    const { createWorker } = await import("tesseract.js");
-    const worker = await createWorker("eng", 1, {
-      workerPath: "/tesseract/worker.min.js",
-      corePath: "/tesseract",
-      langPath: "/tessdata",
-      logger: (m: { status: string; progress: number }) => {
-        if (m.status === "recognizing text") {
-          onProgress?.({ stage: "Running OCR on scanned page", pct: m.progress });
-        }
-      },
-    });
-    for (const n of scannedPages) {
-      onProgress?.({ stage: `OCR: page ${n}`, pct: 0 });
+    const pages: PageText[] = [];
+    const scannedPages: number[] = [];
+
+    for (let n = 1; n <= doc.numPages; n++) {
+      onProgress?.({
+        stage: "Reading page " + n + " of " + doc.numPages,
+        pct: (n - 1) / doc.numPages,
+      });
       const page = await doc.getPage(n);
-      const viewport = page.getViewport({ scale: 2.5 });
-      const canvas = document.createElement("canvas");
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      await page.render({ canvas, canvasContext: canvas.getContext("2d")!, viewport }).promise;
-      const { data: res } = await worker.recognize(canvas);
-      const lines = res.text.split("\n").map((l) => l.replace(/\s{3,}/g, "  ").trimEnd()).filter((l) => l.trim());
-      const idx = pages.findIndex((p) => p.page === n);
-      pages[idx] = { page: n, lines, ocr: true };
+      const content = await page.getTextContent();
+      const frags: Frag[] = [];
+      for (const item of content.items) {
+        if (!("str" in item)) continue;
+        const t = item.transform;
+        frags.push({
+          str: item.str,
+          x: t[4],
+          y: t[5],
+          w: item.width,
+          h: Math.abs(item.height) || Math.abs(t[3]) || 10,
+        });
+      }
+      const lines = groupIntoLines(frags).filter((line) => line.trim());
+      const chars = lines.join("").replace(/\s/g, "").length;
+      if (chars < 25) scannedPages.push(n);
+      pages.push({ page: n, lines, ocr: false });
     }
-    await worker.terminate();
+
+    if (scannedPages.length) {
+      const { createWorker } = await import("tesseract.js");
+      const worker = await createWorker("eng", 1, {
+        workerPath: "/tesseract/worker.min.js",
+        corePath: "/tesseract",
+        langPath: "/tessdata",
+        logger: (message: { status: string; progress: number }) => {
+          if (message.status === "recognizing text") {
+            onProgress?.({
+              stage: "Running OCR on scanned page",
+              pct: message.progress,
+            });
+          }
+        },
+      });
+
+      try {
+        for (const n of scannedPages) {
+          onProgress?.({ stage: "OCR: page " + n, pct: 0 });
+          const page = await doc.getPage(n);
+          const viewport = page.getViewport({ scale: 2.5 });
+          const canvas = document.createElement("canvas");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          try {
+            const context = canvas.getContext("2d");
+            if (!context) throw new Error("Your browser could not create a canvas for OCR.");
+            await page.render({ canvas, canvasContext: context, viewport }).promise;
+            const { data: result } = await worker.recognize(canvas);
+            const lines = result.text
+              .split("\n")
+              .map((line) => line.replace(/\s{3,}/g, "  ").trimEnd())
+              .filter((line) => line.trim());
+            const index = pages.findIndex((item) => item.page === n);
+            pages[index] = { page: n, lines, ocr: true };
+          } finally {
+            canvas.width = 0;
+            canvas.height = 0;
+          }
+        }
+      } finally {
+        await worker.terminate();
+      }
+    }
+
+    onProgress?.({ stage: "Extraction complete", pct: 1 });
+    return pages;
+  } finally {
+    await doc.destroy();
   }
-  return pages;
 }
 
 export function textToPages(text: string): PageText[] {
@@ -108,6 +158,9 @@ export function textToPages(text: string): PageText[] {
   return chunks.map((c, i) => ({
     page: i + 1,
     ocr: false,
-    lines: c.split("\n").map((l) => l.replace(/\t+/g, "  ").trimEnd()).filter((l) => l.trim()),
+    lines: c
+      .split("\n")
+      .map((l) => l.replace(/\t+/g, "  ").trimEnd())
+      .filter((l) => l.trim()),
   }));
 }

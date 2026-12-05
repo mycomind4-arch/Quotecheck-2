@@ -27,7 +27,7 @@ function rec(
   detail: string,
   expected: number,
   actual: number,
-  evidence: LedgerRow[] = []
+  evidence: LedgerRow[] = [],
 ): Reconciliation {
   const delta = actual - expected;
   return {
@@ -87,22 +87,37 @@ export function buildLedger(rows: LedgerRow[]): LedgerResult {
       else if (r.type === "informational") continue;
       else break;
     }
-    // If the subtotal names a category, prefer rows tagged with that category.
-    const tagged = members.filter(
-      (m) => m.category && sub.description.toLowerCase().includes(m.category.toLowerCase().split(" ")[0])
-    );
-    const use = tagged.length >= 2 ? tagged : members;
-    if (use.length >= 2) {
-      const actual = sum(use.filter((m) => CHARGE.has(m.type))) - sum(use.filter((m) => REDUCE.has(m.type)));
+    // Many contractor PDFs print every section subtotal together after all sections.
+    // Prefer matching category rows across the document, then fall back to the local block.
+    const categoryKey = sub.description
+      .toLowerCase()
+      .match(
+        /materials?|labor|labour|equipment|parts|services?|fees?|charges?|disposal|permits?|demolition|installation|supplies?/,
+      )?.[0];
+    const tagged = categoryKey
+      ? unique.filter(
+          (row) =>
+            (CHARGE.has(row.type) || REDUCE.has(row.type)) &&
+            row.category?.toLowerCase().includes(categoryKey),
+        )
+      : [];
+    const use = tagged.length > 0 ? tagged : members;
+    if (use.length >= 1) {
+      const actual =
+        sum(use.filter((m) => CHARGE.has(m.type))) - sum(use.filter((m) => REDUCE.has(m.type)));
       recs.push(
         rec(
           `cat:${sub.evidence.id}`,
-          /subtotal|total/i.test(sub.description) ? sub.description : `${sub.description || "Section"} subtotal`,
-          `Printed subtotal vs. the ${use.length} rows above it`,
+          /subtotal|total/i.test(sub.description)
+            ? sub.description
+            : `${sub.description || "Section"} subtotal`,
+          tagged.length
+            ? `Printed subtotal vs. ${use.length} matching category row(s)`
+            : `Printed subtotal vs. the ${use.length} rows above it`,
           sub.cents,
           actual,
-          [sub, ...use]
-        )
+          [sub, ...use],
+        ),
       );
     }
   }
@@ -117,8 +132,8 @@ export function buildLedger(rows: LedgerRow[]): LedgerResult {
         `Printed pre-tax subtotal vs. ${charges.length} charge rows (subtotals excluded)`,
         last.cents,
         pretaxCents,
-        [last]
-      )
+        [last],
+      ),
     );
   }
 
@@ -134,8 +149,8 @@ export function buildLedger(rows: LedgerRow[]): LedgerResult {
           `Stated rate applied to the ${docSubs.length ? "printed" : "computed"} pre-tax amount`,
           t.cents,
           percentOf(base, bp),
-          [t]
-        )
+          [t],
+        ),
       );
     }
   }
@@ -150,8 +165,8 @@ export function buildLedger(rows: LedgerRow[]): LedgerResult {
         "Printed total vs. pre-tax amount plus printed tax",
         printedTotalCents,
         basis + taxCents,
-        totals
-      )
+        totals,
+      ),
     );
   }
 
@@ -166,8 +181,8 @@ export function buildLedger(rows: LedgerRow[]): LedgerResult {
         `${payments.length} scheduled payments vs. the ${printedTotalCents !== null ? "printed" : "calculated"} total`,
         target,
         paymentScheduleCents,
-        payments
-      )
+        payments,
+      ),
     );
   }
 
@@ -184,8 +199,8 @@ export function buildLedger(rows: LedgerRow[]): LedgerResult {
             `${r.qty} × unit price does not equal the stated amount`,
             expected,
             r.cents,
-            [r]
-          )
+            [r],
+          ),
         );
       }
     }
