@@ -1,0 +1,34 @@
+[Reading 30 lines from start (total: 30 lines, 0 remaining)]
+
+name: Verify MyComind TanStack starter
+
+on:
+  push:
+    paths:
+      - "starter-prototype/**"
+      - ".github/workflows/verify-starter.yml"
+  pull_request:
+    paths:
+      - "starter-prototype/**"
+      - ".github/workflows/verify-starter.yml"
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: starter-prototype
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: starter-prototype/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+[executed on device: MacBook-Pro-3 (f4dafba9-ee85-4024-a304-e699662fa306)]
