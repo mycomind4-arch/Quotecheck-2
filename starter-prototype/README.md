@@ -1,6 +1,6 @@
 # MyComind TanStack Start Starter — Prototype
 
-This directory is an isolated starter prototype, not part of QuoteCheck's application runtime. It is staged on the `prototype/mycomind-tanstack-starter` branch so it can later be transferred to its own private repository. The QuoteCheck default branch is untouched.
+This is an isolated starter prototype staged for eventual transfer to its own private repository. It lives under `starter-prototype/` in the QuoteCheck extraction branch; it does not alter QuoteCheck's application runtime or default branch.
 
 ## Stack
 
@@ -9,24 +9,37 @@ This directory is an isolated starter prototype, not part of QuoteCheck's applic
 - TanStack Query
 - Vite with the official TanStack Start and React plugins
 - TypeScript, strict mode
+- Playwright browser smoke tests
 - Provider-neutral local development; no Lovable, Cloudflare, Supabase, Stripe, Lob, or AI account required
 
 ## First run
 
 ```sh
-cd starter-prototype
-npm install
+npm ci
 npm run dev
 ```
 
-## Checks
+Open `http://localhost:3000`.
+
+## Verification
 
 ```sh
 npm run typecheck
-npm run build
+npm run test:e2e
 ```
 
-The initial scaffold is source-staged but has not yet been installed or executed in a clean environment. Do not call it tested or production-ready until those checks and a browser smoke test pass.
+- `typecheck` regenerates the TanStack route tree through a production build, then runs TypeScript.
+- `test:e2e` runs the Playwright smoke test against the local dev server.
+- GitHub Actions runs the same checks on Ubuntu with a clean install and managed Chromium.
+- On macOS 13, local Playwright uses the installed Google Chrome because current bundled Playwright Chromium no longer supports that OS version.
+
+Verified locally on 2026-12-05:
+- `npm install`: 133 packages audited, zero vulnerabilities reported.
+- `npm run typecheck`: passed (production client and SSR builds plus TypeScript).
+- `npm run test:e2e`: 1 passed.
+- Dev server returned HTTP 200 and server-rendered the expected page title and content.
+
+This is a verified minimal prototype, not yet a production starter. It still needs a clean GitHub Actions run, production-preview browser check, generic error/not-found handling, environment validation, and deeper SSR isolation tests.
 
 ## Design rules
 

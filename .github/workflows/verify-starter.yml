@@ -1,0 +1,30 @@
+name: Verify MyComind TanStack starter
+
+on:
+  push:
+    paths:
+      - "starter-prototype/**"
+      - ".github/workflows/verify-starter.yml"
+  pull_request:
+    paths:
+      - "starter-prototype/**"
+      - ".github/workflows/verify-starter.yml"
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: starter-prototype
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: starter-prototype/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
