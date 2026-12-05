@@ -37,14 +37,25 @@ function parsePages(body: unknown): PageText[] | null {
   return out;
 }
 
-async function getAiBinding(): Promise<AiBinding | undefined> {
+type WorkerRateLimiter = {
+  limit(input: { key: string }): Promise<{ success: boolean }>;
+};
+
+async function getWorkerBindings(): Promise<{
+  ai?: AiBinding;
+  rateLimiter?: WorkerRateLimiter;
+}> {
   try {
     // Cloudflare exposes Worker bindings through this runtime-only module.
     const workerRuntime = await import("cloudflare:workers");
-    return (workerRuntime.env as unknown as { AI?: AiBinding }).AI;
+    const bindings = workerRuntime.env as unknown as {
+      AI?: AiBinding;
+      QUOTECHECK_AI_LIMITER?: WorkerRateLimiter;
+    };
+    return { ai: bindings.AI, rateLimiter: bindings.QUOTECHECK_AI_LIMITER };
   } catch {
-    // Local Node-based dev or preview may not have a Workers AI binding.
-    return undefined;
+    // Local Node-based dev or preview may not have Workers bindings.
+    return {};
   }
 }
 
@@ -53,6 +64,29 @@ async function handlePost(request: Request): Promise<Response> {
     request.headers.get("cf-connecting-ip") ??
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     "local";
+  const bindings = await getWorkerBindings();
+  if (bindings.rateLimiter) {
+    try {
+      // Cloudflare's native limiter is shared across isolates within a location.
+      // Its counters are approximate and location-local; the local limiter below
+      // remains a second, best-effort guard.
+      const decision = await bindings.rateLimiter.limit({ key: ip });
+      if (!decision.success) {
+        return json(
+          { error: "rate_limited", message: "Too many reviews. Please wait a moment." },
+          429,
+          { "Retry-After": "60" },
+        );
+      }
+    } catch {
+      // Fail closed if the configured production limiter is unavailable.
+      return json(
+        { error: "rate_limit_unavailable", message: "AI review is temporarily unavailable." },
+        503,
+      );
+    }
+  }
+
   const rateLimit = allow(ip);
   if (!rateLimit.ok) {
     return json(
@@ -116,12 +150,15 @@ async function handlePost(request: Request): Promise<Response> {
   const pages = parsePages(body);
   if (!pages) {
     return json(
-      { error: "invalid_document", message: "Document text is missing or too large for AI review." },
+      {
+        error: "invalid_document",
+        message: "Document text is missing or too large for AI review.",
+      },
       400,
     );
   }
 
-  const ai = await getAiBinding();
+  const ai = bindings.ai;
   if (!ai) {
     return json(
       { error: "ai_unavailable", message: "AI review is not available in this environment." },

@@ -23,7 +23,7 @@ The Worker AI binding is declared in `wrangler.jsonc` as `AI`. The `/api/review`
 
 AI review is a separate, user-initiated action. It sends extracted page text—not the original PDF—to the same-origin endpoint. The server reruns the deterministic analysis and validates proposed AI evidence against source text. The AI response cannot change the ledger or score.
 
-Before making the optional AI endpoint public, add a Cloudflare WAF rate-limiting rule for `URI Path equals /api/review`. A conservative starting point is 5 requests per minute per IP, with action Block; adjust after monitoring legitimate use. The in-process limiter is only a best-effort additional check because Worker isolates do not share memory. Use Cloudflare account-level AI usage monitoring and budget controls where available.
+The Worker config includes a native Cloudflare Rate Limiting binding for `/api/review`: 5 requests per minute per client IP, plus an in-isolate fallback. Cloudflare's native counters are approximate and location-local, not a strict global quota. If the Worker is later attached to a proxied custom domain, add a WAF rate-limiting rule as an additional edge control. For strict global quotas, use a Durable Object-backed limiter. Monitor Workers AI usage and configure account spending limits where available.
 
 ## Local development
 
