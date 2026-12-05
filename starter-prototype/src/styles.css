@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --page-bg: #10131b;
+  --panel-bg: #191f2b;
+  --text: #edf1f7;
+  --muted: #a6b0c0;
+  --accent: #86a8ff;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--page-bg); color: var(--text); }
+.page { width: min(760px, calc(100% - 40px)); margin: 12vh auto; }
+.eyebrow { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .16em; }
+h1 { margin: 18px 0 10px; font-size: clamp(2.5rem, 7vw, 4.5rem); letter-spacing: -.055em; }
+.page > p:not(.eyebrow) { color: var(--muted); font-size: 1.1rem; line-height: 1.7; }
+.status { display: inline-flex; align-items: center; gap: 10px; margin-top: 34px; padding: 14px 16px; border: 1px solid #30394a; border-radius: 12px; background: var(--panel-bg); color: var(--muted); }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: #57d69b; }
