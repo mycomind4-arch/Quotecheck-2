@@ -18,6 +18,7 @@ export function analyzePages(fileName: string, pages: PageText[]): Analysis {
   if (totalText < 80) warnings.push("Very little text was found. The result may be incomplete.");
   if (usedOcr) warnings.push("This document was scanned, so text came from OCR. Double-check amounts against the original.");
   if (!ledger.included.length) warnings.push("No itemized dollar amounts were detected.");
+  warnings.push("Contractor license, insurance, and manufacturer certifications shown in the quote are not independently verified by this offline document review.");
 
   const questions = Array.from(new Set(findings.map((f) => f.ask).filter((q): q is string => !!q)));
   return { fileName, pages, usedOcr, meta, rows, ledger, findings, questions, score, warnings };

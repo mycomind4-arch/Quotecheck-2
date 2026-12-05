@@ -174,6 +174,68 @@ function detectRedFlags(hits: Hit[]): Finding[] {
   return out;
 }
 
+// ── Document integrity signals ────────────────────────────────────────────────
+/**
+ * California home-improvement contracts generally cap the signing down payment
+ * at the lesser of $1,000 or 10% of the contract price. A narrow exception exists
+ * for qualifying contractors with a blanket performance-and-payment bond on file
+ * with CSLB. We flag the document; we do not claim to determine bond eligibility.
+ */
+function isCaliforniaProject(fullText: string): boolean {
+  const projectAddress = fullText.match(
+    /\b(?:project|job|work|installation|site)\s+address\b\s*[:\s-]*([\s\S]{0,260})/i,
+  )?.[1] ?? "";
+  return /\b(?:CA|California)\b/i.test(projectAddress);
+}
+
+function detectCaliforniaDeposit(fullText: string, ledger: LedgerResult): Finding[] {
+  if (!isCaliforniaProject(fullText)) return [];
+  const total = ledger.printedTotalCents ?? ledger.calculatedTotalCents;
+  if (!total) return [];
+
+  const deposit = ledger.payments.find((payment) =>
+    /\b(?:deposit|down\s+payment)\b/i.test(payment.evidence.text),
+  );
+  if (!deposit) return [];
+
+  const capCents = Math.min(100_000, Math.round(total * 0.1));
+  if (deposit.cents <= capCents) return [];
+
+  return [{
+    id: id("ca-deposit"),
+    kind: "payment_term",
+    severity: "critical",
+    title: "Signing deposit exceeds California's home-improvement limit",
+    why: `This quote asks for ${fmt(deposit.cents)} before work begins. California generally limits a home-improvement down payment to the lesser of $1,000 or 10% of the contract price. A narrow exception applies to qualifying contractors with a blanket performance-and-payment bond on file with CSLB; this quote does not identify one. Verify the exception with CSLB before paying.`,
+    quote: clip(deposit.evidence.text),
+    page: deposit.evidence.page,
+    ask: "Please revise the signing deposit to the legal limit. If you claim an exception, provide proof of the qualifying blanket performance-and-payment bond on file with CSLB.",
+    exposureCents: deposit.cents - capCents,
+  }];
+}
+
+/**
+ * 555-0100 through 555-0199 are reserved for fictitious, non-working use.
+ * Catch them as a document-integrity warning rather than trusting a polished
+ * letterhead that contains unreachable contact details.
+ */
+function detectFictionalPhoneNumbers(hits: Hit[]): Finding[] {
+  const match = hits.find((hit) =>
+    /(?:\+?1[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?)?555[\s.-]?01\d{2}\b/.test(hit.line),
+  );
+  if (!match) return [];
+  return [{
+    id: id("fictional-phone"),
+    kind: "red_flag",
+    severity: "high",
+    title: "Contractor contact number uses a reserved fictional range",
+    why: "At least one phone, fax, or direct number in this quote uses 555-0100 through 555-0199, a range reserved for fictitious, non-working numbers. The contractor's contact details cannot be relied on for verification.",
+    quote: clip(match.line),
+    page: match.page,
+    ask: "Ask for working business and estimator numbers, then independently verify the contractor's identity and license before signing or paying.",
+  }];
+}
+
 // ── Payment terms: deposit size relative to total ────────────────────────────
 function detectPaymentTerms(ledger: LedgerResult): Finding[] {
   const out: Finding[] = [];
@@ -294,6 +356,8 @@ export function analyzeText(pages: PageText[], trade: TradeKey, ledger: LedgerRe
   const full = hits.map((h) => h.line).join("\n");
   const findings = [
     ...mathFindings(ledger),
+    ...detectCaliforniaDeposit(full, ledger),
+    ...detectFictionalPhoneNumbers(hits),
     ...detectPaymentTerms(ledger),
     ...detectRedFlags(hits),
     ...detectExclusions(hits),

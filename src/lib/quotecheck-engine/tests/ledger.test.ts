@@ -198,3 +198,55 @@ describe("allowance de-duplication", () => {
     expect(a.findings.filter((f) => f.kind === "allowance").length).toBe(2);
   });
 });
+
+describe("document-integrity regression checks", () => {
+  const californiaRoofQuote = [
+    "APEX ROOFING SOLUTIONS",
+    "Phone: (916) 555-0192 | Fax: (916) 555-0193",
+    "Prepared By: Marcus Delgado Direct: (916) 555-0147",
+    "CUSTOMER & PROJECT INFORMATION",
+    "Bill To: Project Address: Property Details:",
+    "James & Elena Rodriguez 2847 Willow Creek Drive Roseville, CA 95661",
+    "Roof replacement  $16,000.00",
+    "Project total  $17,550.19",
+    "Deposit upon signed contract 30% $5,265.06 Upon signing",
+    "Materials delivery / job start 40% $7,020.08 Day of material delivery",
+    "Final payment upon completion 30% $5,265.06 Within 5 days of final inspection",
+  ];
+
+  it("flags a California signing deposit above $1,000 even when it is below 33%", () => {
+    const a = analyzePages("california-roof.pdf", [{ page: 1, ocr: false, lines: californiaRoofQuote }]);
+    const finding = a.findings.find((f) => f.title === "Signing deposit exceeds California's home-improvement limit");
+    expect(finding).toBeTruthy();
+    expect(finding?.severity).toBe("critical");
+    expect(finding?.exposureCents).toBe(426_506);
+    expect(finding?.quote).toContain("Deposit upon signed contract");
+    expect(a.score.value).toBeLessThan(90);
+  });
+
+  it("flags a phone number from the reserved fictional 555-01xx range", () => {
+    const a = analyzePages("california-roof.pdf", [{ page: 1, ocr: false, lines: californiaRoofQuote }]);
+    const finding = a.findings.find((f) => f.title === "Contractor contact number uses a reserved fictional range");
+    expect(finding).toBeTruthy();
+    expect(finding?.severity).toBe("high");
+    expect(finding?.quote).toContain("555-0192");
+  });
+
+  it("does not apply California deposit rules to a project with no California project address", () => {
+    const lines = [
+      "Project Address: 100 Main Street Reno, NV 89501",
+      "Roof replacement  $16,000.00",
+      "Project total  $17,550.19",
+      "Deposit upon signed contract 30% $5,265.06",
+      "Payment 2 40% $7,020.08",
+      "Final payment 30% $5,265.06",
+    ];
+    const a = analyzePages("nevada-roof.pdf", [{ page: 1, ocr: false, lines }]);
+    expect(a.findings.some((f) => f.title === "Signing deposit exceeds California's home-improvement limit")).toBe(false);
+  });
+
+  it("warns that credentials printed in a quote are not independently verified offline", () => {
+    const a = analyzePages("california-roof.pdf", [{ page: 1, ocr: false, lines: californiaRoofQuote }]);
+    expect(a.warnings.some((w) => w.includes("not independently verified"))).toBe(true);
+  });
+});
