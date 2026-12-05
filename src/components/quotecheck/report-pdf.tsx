@@ -218,7 +218,7 @@ function ReportDocument({ analysis }: { analysis: Analysis }) {
           Every amount is classified before reconciliation. Subtotals, taxes, totals and payments
           are checkpoints, not additional charges.
         </Text>
-        <View style={styles.ledgerHeader}>
+        <View style={styles.ledgerHeader} minPresenceAhead={24}>
           <Text style={[styles.desc, styles.eyebrow]}>Description</Text>
           <Text style={[styles.type, styles.eyebrow]}>Type</Text>
           <Text style={[styles.amount, styles.eyebrow]}>Amount</Text>
