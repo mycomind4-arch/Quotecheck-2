@@ -155,3 +155,33 @@ Do not add every component library to the base template. The existing `@mycomind
 3. Add QueryClient factory, typed router context, generic error boundary, env schema, Vitest, and Playwright smoke test.
 4. Run clean install, typecheck, tests, build, preview, and browser smoke tests in CI.
 5. Only after the starter passes, integrate `@mycomind/ui-components` and one independently tested engine (PDF engine is the first candidate).
+
+
+## Official TanStack Start Vite baseline checked 2026-12-05
+
+The current official TanStack "Build a Project from Scratch" guide documents this minimal Vite plugin arrangement:
+
+```ts
+import { defineConfig } from 'vite'
+import { tanstackStart } from '@tanstack/react-start/plugin/vite'
+import viteReact from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [
+    tanstackStart(),
+    viteReact(),
+  ],
+})
+```
+
+It also documents `resolve.tsconfigPaths: true` as a Vite option in this baseline. This is the appropriate neutral starting point; add Tailwind, test, and deployment integrations only after the bare app builds.
+
+Official reference: https://tanstack.com/start/latest/docs/framework/react/build-from-scratch
+
+The current official server-entry guide confirms that `src/server.ts` is automatically detected when present; otherwise TanStack Start uses its built-in server entry. A custom entry can be explicitly configured through the Start Vite plugin. This reinforces the decision not to copy QuoteCheck's custom error-normalizing server wrapper by default.
+
+Official reference: https://tanstack.com/start/latest/docs/framework/react/guide/server-entry-point
+
+Deployment remains a separate concern. The official hosting guide shows that Cloudflare uses `@cloudflare/vite-plugin` and Wrangler, while Nitro can target other runtimes. Therefore the starter should keep the core local build provider-neutral and maintain Cloudflare/Nitro deployment as separate presets rather than importing either into the default app.
+
+Official reference: https://tanstack.com/start/latest/docs/framework/react/guide/hosting
