@@ -1,4 +1,4 @@
-import type { PageText } from "../../lib/types";
+import type { PageText } from "../../types";
 
 /** Reconstruction of Apex_Roofing_Quote_RQ-2026-88421.pdf as extracted text (synthetic QA doc). */
 export const apexPages: PageText[] = [

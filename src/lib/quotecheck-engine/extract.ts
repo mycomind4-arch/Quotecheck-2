@@ -48,8 +48,8 @@ function groupIntoLines(frags: Frag[]): string[] {
 }
 
 export async function extractPdf(file: File, onProgress?: Progress): Promise<PageText[]> {
-  const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs";
 
   const data = new Uint8Array(await file.arrayBuffer());
   const doc = await pdfjs.getDocument({ data }).promise;
@@ -91,7 +91,7 @@ export async function extractPdf(file: File, onProgress?: Progress): Promise<Pag
       const canvas = document.createElement("canvas");
       canvas.width = viewport.width;
       canvas.height = viewport.height;
-      await page.render({ canvasContext: canvas.getContext("2d")!, viewport }).promise;
+      await page.render({ canvas, canvasContext: canvas.getContext("2d")!, viewport }).promise;
       const { data: res } = await worker.recognize(canvas);
       const lines = res.text.split("\n").map((l) => l.replace(/\s{3,}/g, "  ").trimEnd()).filter((l) => l.trim());
       const idx = pages.findIndex((p) => p.page === n);

@@ -48,31 +48,31 @@ export const Route = createFileRoute("/")({
 const faqs = [
   [
     "Is my quote really private?",
-    "Yes. Your selected files and pasted text stay in this browser. Nothing is uploaded or stored on a server. Live analysis is not connected in this frontend.",
+    "Standard extraction, OCR, analysis, PDF viewing, and report generation run in your browser. The original PDF is not uploaded. Optional AI review is separate: only extracted text is sent after you explicitly request it.",
   ],
   [
     "How does it work? Is it AI?",
-    "The checks follow four steps: text extraction, amount classification, reconciliation, and question writing. [AI: confirm whether any analysis uses a model and where it runs.]",
+    "The core checks are deterministic: text extraction, amount classification, arithmetic reconciliation, trade-specific scope checks, and question writing. An optional AI second opinion can add qualitative findings, but cannot change the ledger or score.",
   ],
   [
     "How accurate is it?",
-    "Each sample finding includes the exact wording and page so you can check it yourself. Unusual layouts, handwriting, and tables split across pages can make extraction harder. [ACCURACY: confirm tested limits.]",
+    "Findings include source wording and page references when the engine can identify them. PDF layout, handwriting, low-quality scans, and complex tables can affect extraction. Always check important amounts against the original quote.",
   ],
   [
     "Does it work on scanned or photographed quotes?",
-    "The file picker accepts PDFs. [OCR SCOPE: confirm support for scanned PDFs.] [PHOTO SUPPORT: confirm JPG/PNG support.] Clear, straight, well-lit pages make quotes easier to read.",
+    "Yes. Tesseract OCR runs locally in your browser for scanned PDF pages. OCR can misread numbers, so verify amounts against the original. The PDF viewer's search works on embedded PDF text; OCR-only text is not yet searchable inside the viewer.",
   ],
   [
     "What does it cost?",
-    "[PRICING: free / free with limits / paid per report / subscription — to be confirmed.]",
+    "QuoteCheck is currently offered free. No payment is required to analyze a quote or download a report.",
   ],
   [
     "Which trades does it understand?",
-    "Roofing, plus [TRADES: confirm supported trade-specific checks]. Illustrative HVAC, kitchen remodel, and plumbing samples are included here; they are not a promise of live trade coverage.",
+    "The analysis engine includes trade-specific expectations for roofing, HVAC, plumbing, electrical, painting, flooring, remodel/general contracting, windows and doors, and landscaping/hardscape. The depth of checks varies by trade.",
   ],
   [
     "Can I compare several bids?",
-    "Yes, up to four quotes side by side. Try “Compare all three” to see the roofing samples next to each other, including price, scope, and exclusions.",
+    "Yes. Add up to four PDFs in one review. QuoteCheck compares their prices, detected issues, and scope coverage. Comparisons are most useful when the bids describe substantially the same job.",
   ],
   [
     "Is this legal or financial advice?",
@@ -149,9 +149,10 @@ function Index() {
             aria-label="Main navigation"
           >
             {[
-              ["How it works", "#how-it-works"],
-              ["Samples", "#samples"],
-              ["FAQ", "#faq"],
+              ["How it works", "/how-it-works"],
+              ["What we check", "/what-we-check"],
+              ["Samples", "/samples"],
+              ["FAQ", "/faq"],
             ].map(([label, href]) => (
               <a key={label} href={href} onClick={() => setMenu(false)}>
                 {label}
@@ -205,7 +206,7 @@ function Index() {
               </Button>
             </div>
             <span className="privacy">
-              <LockKeyhole size={13} /> Processed entirely in your browser. Nothing is uploaded.
+              <LockKeyhole size={13} /> Standard review stays on your device. Optional AI sends extracted text only.
             </span>
           </div>
           <ReportPreview onOpen={() => openSample("apex")} />
@@ -214,13 +215,13 @@ function Index() {
           <div className="page-width stats">
             <div>
               <span className="stat-value">
-                0 <em>bytes</em>
+                0 <em>PDF bytes</em>
                 <LockKeyhole size={22} />
               </span>
               <p>
-                Uploaded. Your quote stays
+                Uploaded for standard analysis.
                 <br />
-                right here on your device.
+                Optional AI receives extracted text only.
               </p>
             </div>
             <div>
@@ -343,7 +344,7 @@ function Index() {
                 [
                   FileSearch,
                   "Read.",
-                  "Extracts text page by page, with OCR for scanned paper quotes. [CONFIRM OCR SCOPE]",
+                  "Reads embedded PDF text and uses browser-local OCR for scanned pages.",
                 ],
                 [
                   ListChecks,
@@ -426,7 +427,12 @@ function Index() {
             <br />
             the MIT-licensed BidReader project.
           </p>
-          <span>[CONTACT / PRIVACY LINK]</span>
+          <nav className="flex flex-wrap gap-x-4 gap-y-2 text-xs" aria-label="Footer navigation">
+            <a href="/privacy">Privacy</a>
+            <a href="/terms">Terms</a>
+            <a href="/contact">Contact</a>
+            <a href="/what-we-check">What we check</a>
+          </nav>
         </div>
       </footer>
       <ReportDialog selected={selected} onClose={() => setSelected([])} />

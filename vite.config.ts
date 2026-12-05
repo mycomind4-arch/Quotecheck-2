@@ -12,7 +12,19 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
     server: { entry: "server" },
+  },
+  vite: {
+    // Cloudflare's runtime-only binding module is not present in Node-based local dev.
+    // The empty shim makes the optional AI route return its normal "unavailable" state.
+    // Production builds keep the real Worker import untouched.
+    resolve: {
+      alias: process.env.NODE_ENV === "production" ? [] : [
+        {
+          find: "cloudflare:workers",
+          replacement: new URL("./src/test/cloudflare-workers.ts", import.meta.url).pathname,
+        },
+      ],
+    },
   },
 });
