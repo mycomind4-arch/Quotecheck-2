@@ -118,7 +118,6 @@ function FindingBlock({ finding }: { finding: Finding }) {
       <Text style={styles.findingMeta}>
         {finding.severity} · {finding.kind.replaceAll("_", " ")}
         {finding.page ? ` · page ${finding.page}` : ""}
-        {finding.ai ? " · AI-assisted, source quote verified" : ""}
       </Text>
       {finding.quote ? <Text style={styles.quote}>“{finding.quote}”</Text> : null}
       <Text style={{ lineHeight: 1.4 }}>{finding.why}</Text>
@@ -257,8 +256,7 @@ function ReportDocument({ analysis }: { analysis: Analysis }) {
         <Text style={styles.warning}>
           QuoteCheck is a document-reading aid, not legal, financial, construction, or professional
           inspection advice. Verify all amounts and source quotations against the original signed
-          document. AI-assisted findings are supplemental and never modify the deterministic ledger
-          or score.
+          document. Findings are rule-based and may miss issues or flag topics covered elsewhere.
         </Text>
         <Footer />
       </Page>
