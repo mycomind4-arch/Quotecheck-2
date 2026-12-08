@@ -4,7 +4,12 @@
  * Cloudflare WAF rate-limiting rule on /api/review (documented in docs/DEPLOY.md).
  */
 const hits = new Map<string, number[]>();
-export function allow(key: string, limit = 8, windowMs = 60_000, now = Date.now()): { ok: boolean; retryAfter: number } {
+export function allow(
+  key: string,
+  limit = 8,
+  windowMs = 60_000,
+  now = Date.now(),
+): { ok: boolean; retryAfter: number } {
   const arr = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
   if (arr.length >= limit) {
     hits.set(key, arr);
@@ -12,6 +17,7 @@ export function allow(key: string, limit = 8, windowMs = 60_000, now = Date.now(
   }
   arr.push(now);
   hits.set(key, arr);
-  if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((t) => now - t < windowMs)) hits.delete(k);
+  if (hits.size > 5000)
+    for (const [k, v] of hits) if (!v.some((t) => now - t < windowMs)) hits.delete(k);
   return { ok: true, retryAfter: 0 };
 }

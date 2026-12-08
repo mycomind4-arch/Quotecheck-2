@@ -63,13 +63,7 @@ export interface LedgerResult {
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 
 export type FindingKind =
-  | "exclusion"
-  | "scope_gap"
-  | "red_flag"
-  | "math"
-  | "assumption"
-  | "allowance"
-  | "payment_term";
+  "exclusion" | "scope_gap" | "red_flag" | "math" | "assumption" | "allowance" | "payment_term";
 
 export interface Finding {
   id: string;

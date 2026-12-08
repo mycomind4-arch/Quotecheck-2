@@ -26,18 +26,26 @@ export function LectorPdfViewer({
 
   if (!mounted || !sourceUrl) {
     return (
-      <div className="grid h-[520px] place-items-center rounded-xl border border-border bg-muted/40 text-sm text-muted-foreground" role="status">
+      <div
+        className="grid h-[520px] place-items-center rounded-xl border border-border bg-muted/40 text-sm text-muted-foreground"
+        role="status"
+      >
         Preparing private PDF preview…
       </div>
     );
   }
 
   return (
-    <Suspense fallback={
-      <div className="grid h-[520px] place-items-center rounded-xl border border-border bg-muted/40 text-sm text-muted-foreground" role="status">
-        Loading PDF viewer…
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div
+          className="grid h-[520px] place-items-center rounded-xl border border-border bg-muted/40 text-sm text-muted-foreground"
+          role="status"
+        >
+          Loading PDF viewer…
+        </div>
+      }
+    >
       <LectorViewer
         sourceUrl={sourceUrl}
         fileName={file.name}

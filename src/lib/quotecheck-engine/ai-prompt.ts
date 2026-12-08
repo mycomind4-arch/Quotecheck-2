@@ -19,7 +19,10 @@ export interface ModelSpec {
 export const MODELS: ModelSpec[] = [
   { id: "@cf/openai/gpt-oss-120b", params: { reasoning_effort: "low" } },
   { id: "@cf/qwen/qwen3.8-27b", params: { chat_template_kwargs: { enable_thinking: false } } },
-  { id: "@cf/google/gemma-4-26b-a4b-it", params: { chat_template_kwargs: { enable_thinking: false } } },
+  {
+    id: "@cf/google/gemma-4-26b-a4b-it",
+    params: { chat_template_kwargs: { enable_thinking: false } },
+  },
 ];
 export const PRIMARY_MODEL = MODELS[0].id;
 export const FALLBACK_MODEL = MODELS[1].id;

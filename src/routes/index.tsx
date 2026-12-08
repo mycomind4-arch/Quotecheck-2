@@ -48,11 +48,11 @@ export const Route = createFileRoute("/")({
 const faqs = [
   [
     "Is my quote really private?",
-    "Standard extraction, OCR, analysis, PDF viewing, and report generation run in your browser. The original PDF is not uploaded. Optional AI review is separate: only extracted text is sent after you explicitly request it.",
+    "PDF extraction, OCR, analysis, viewing, and report generation run in your browser. The original PDF and quote text are not sent to a third-party AI service.",
   ],
   [
     "How does it work? Is it AI?",
-    "The core checks are deterministic: text extraction, amount classification, arithmetic reconciliation, trade-specific scope checks, and question writing. An optional AI second opinion can add qualitative findings, but cannot change the ledger or score.",
+    "No. This free release uses browser-local PDF extraction and OCR plus deterministic checks for amount classification, arithmetic reconciliation, and trade-specific scope. No quote text is sent to an AI service.",
   ],
   [
     "How accurate is it?",
@@ -186,9 +186,7 @@ function Index() {
               <br />
               <em>
                 never the
-                <br />
-                {" "}
-                whole story.
+                <br /> whole story.
               </em>
             </h1>
             <p>
@@ -206,7 +204,7 @@ function Index() {
               </Button>
             </div>
             <span className="privacy">
-              <LockKeyhole size={13} /> Standard review stays on your device. Optional AI sends extracted text only.
+              <LockKeyhole size={13} /> Your quote stays on your device. No AI service is used.
             </span>
           </div>
           <ReportPreview onOpen={() => openSample("apex")} />
@@ -221,7 +219,7 @@ function Index() {
               <p>
                 Uploaded for standard analysis.
                 <br />
-                Optional AI receives extracted text only.
+                Your quote stays on this device.
               </p>
             </div>
             <div>

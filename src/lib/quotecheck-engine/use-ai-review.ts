@@ -1,10 +1,20 @@
 "use client";
 import type { AiState, Analysis, Finding } from "./types";
 
-export interface AiPayload { summary: string | null; findings: Finding[]; questions: string[]; rejected: number; model: string; fallback: boolean }
+export interface AiPayload {
+  summary: string | null;
+  findings: Finding[];
+  questions: string[];
+  rejected: number;
+  model: string;
+  fallback: boolean;
+}
 
 /** Ask the server for an AI second opinion. Never throws: failure degrades to an "unavailable" state. */
-export async function requestAiReview(a: Analysis, signal?: AbortSignal): Promise<{ state: AiState; payload?: AiPayload }> {
+export async function requestAiReview(
+  a: Analysis,
+  signal?: AbortSignal,
+): Promise<{ state: AiState; payload?: AiPayload }> {
   try {
     const res = await fetch("/api/review", {
       method: "POST",
@@ -14,15 +24,32 @@ export async function requestAiReview(a: Analysis, signal?: AbortSignal): Promis
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) {
-      const message = res.status === 429 ? "You are going a little fast. Try again in a minute."
-        : res.status === 413 || res.status === 400 ? "This document is too large for AI review. The standard analysis above is complete."
-        : "AI review is unavailable right now. The standard analysis above is complete.";
+      const message =
+        res.status === 429
+          ? "You are going a little fast. Try again in a minute."
+          : res.status === 413 || res.status === 400
+            ? "This document is too large for AI review. The standard analysis above is complete."
+            : "AI review is unavailable right now. The standard analysis above is complete.";
       return { state: { status: "unavailable", message } };
     }
-    return { state: { status: "done", summary: data.summary, rejected: data.rejected, model: data.model, fallback: data.fallback }, payload: data };
+    return {
+      state: {
+        status: "done",
+        summary: data.summary,
+        rejected: data.rejected,
+        model: data.model,
+        fallback: data.fallback,
+      },
+      payload: data,
+    };
   } catch (e) {
     if ((e as Error)?.name === "AbortError") return { state: { status: "idle" } };
-    return { state: { status: "unavailable", message: "Could not reach the AI reviewer. The standard analysis above is complete." } };
+    return {
+      state: {
+        status: "unavailable",
+        message: "Could not reach the AI reviewer. The standard analysis above is complete.",
+      },
+    };
   }
 }
 

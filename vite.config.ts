@@ -16,15 +16,18 @@ export default defineConfig({
   },
   vite: {
     // Cloudflare's runtime-only binding module is not present in Node-based local dev.
-    // The empty shim makes the optional AI route return its normal "unavailable" state.
+    // The empty shim keeps the disabled AI-review endpoint isolated from Cloudflare bindings.
     // Production builds keep the real Worker import untouched.
     resolve: {
-      alias: process.env.NODE_ENV === "production" ? [] : [
-        {
-          find: "cloudflare:workers",
-          replacement: new URL("./src/test/cloudflare-workers.ts", import.meta.url).pathname,
-        },
-      ],
+      alias:
+        process.env.NODE_ENV === "production"
+          ? []
+          : [
+              {
+                find: "cloudflare:workers",
+                replacement: new URL("./src/test/cloudflare-workers.ts", import.meta.url).pathname,
+              },
+            ],
     },
   },
 });

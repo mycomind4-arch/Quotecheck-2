@@ -5,7 +5,6 @@ import { validateFiles } from "@/lib/quotecheck-samples";
 import { analyzePages } from "@/lib/quotecheck-engine/analyze";
 import { compareQuotes } from "@/lib/quotecheck-engine/compare";
 import { extractPdf, MAX_PDF_PAGES, textToPages } from "@/lib/quotecheck-engine/extract";
-import { mergeAi, requestAiReview } from "@/lib/quotecheck-engine/use-ai-review";
 import type { Analysis } from "@/lib/quotecheck-engine/types";
 import { LiveAnalysisReport } from "@/components/quotecheck/live-analysis-report";
 
@@ -20,7 +19,6 @@ export function QuoteInput() {
   const [analyzing, setAnalyzing] = useState(false);
   const [progress, setProgress] = useState("");
   const [analyses, setAnalyses] = useState<Analysis[]>([]);
-  const [aiBusyIndex, setAiBusyIndex] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   function addFiles(incoming: File[]) {
@@ -91,22 +89,6 @@ export function QuoteInput() {
       setProgress("");
     } finally {
       setAnalyzing(false);
-    }
-  }
-
-  async function runAiReview(index: number) {
-    const current = analyses[index];
-    if (!current || aiBusyIndex !== null) return;
-    setAiBusyIndex(index);
-    try {
-      const result = await requestAiReview(current);
-      setAnalyses((items) =>
-        items.map((item, itemIndex) =>
-          itemIndex === index ? mergeAi(item, result.state, result.payload) : item,
-        ),
-      );
-    } finally {
-      setAiBusyIndex(null);
     }
   }
 
@@ -282,8 +264,6 @@ export function QuoteInput() {
           <LiveAnalysisReport
             analysis={analysis}
             sourceFile={mode === "pdf" ? files[index] : undefined}
-            onAiReview={() => runAiReview(index)}
-            aiBusy={aiBusyIndex === index}
           />
         </div>
       ))}

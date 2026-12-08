@@ -2,23 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mycomind4-arch-quotecheck-2",
   "compatibility_date": "2026-12-01",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
-  "ai": {
-    "binding": "AI"
-  },
+  "compatibility_flags": ["nodejs_compat"],
   "observability": {
-    "enabled": true
+    "enabled": true,
   },
-  "ratelimits": [
-    {
-      "name": "QUOTECHECK_AI_LIMITER",
-      "namespace_id": "2026120401",
-      "simple": {
-        "limit": 5,
-        "period": 60
-      }
-    }
-  ]
 }

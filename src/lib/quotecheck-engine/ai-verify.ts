@@ -36,7 +36,14 @@ export interface AiResult {
   model: string;
 }
 
-const KINDS: FindingKind[] = ["exclusion", "scope_gap", "red_flag", "allowance", "assumption", "payment_term"];
+const KINDS: FindingKind[] = [
+  "exclusion",
+  "scope_gap",
+  "red_flag",
+  "allowance",
+  "assumption",
+  "payment_term",
+];
 const SEVS: Severity[] = ["critical", "high", "medium", "low"];
 
 /** Normalize for fuzzy-but-honest matching: lowercase, collapse whitespace, strip punctuation. */
@@ -71,7 +78,12 @@ function str(v: unknown, max: number): string | null {
   return t ? t.slice(0, max) : null;
 }
 
-export function verifyAi(raw: RawAiResult, pages: PageText[], model: string, existing: Finding[]): AiResult {
+export function verifyAi(
+  raw: RawAiResult,
+  pages: PageText[],
+  model: string,
+  existing: Finding[],
+): AiResult {
   const out: Finding[] = [];
   let rejected = 0;
   const seenQuotes = new Set(existing.map((f) => (f.quote ? norm(f.quote) : "")).filter(Boolean));
@@ -82,12 +94,21 @@ export function verifyAi(raw: RawAiResult, pages: PageText[], model: string, exi
     const title = str(f.title, 140);
     const quote = str(f.quote, 400);
     const why = str(f.why, 600);
-    if (!title || !quote || !why) { rejected++; return; }
+    if (!title || !quote || !why) {
+      rejected++;
+      return;
+    }
     const page = locateQuote(quote, pages);
-    if (page === null) { rejected++; return; } // the model invented or paraphrased: reject
+    if (page === null) {
+      rejected++;
+      return;
+    } // the model invented or paraphrased: reject
     const nq = norm(quote);
     // Skip findings that duplicate something the rule engine already caught.
-    if ([...seenQuotes].some((s) => s && (s.includes(nq) || nq.includes(s)))) { rejected++; return; }
+    if ([...seenQuotes].some((s) => s && (s.includes(nq) || nq.includes(s)))) {
+      rejected++;
+      return;
+    }
     seenQuotes.add(nq);
     const kind = KINDS.includes(f.kind as FindingKind) ? (f.kind as FindingKind) : "red_flag";
     const severity = SEVS.includes(f.severity as Severity) ? (f.severity as Severity) : "medium";
@@ -117,7 +138,11 @@ export function verifyAi(raw: RawAiResult, pages: PageText[], model: string, exi
  * ledger. If the summary mentions an amount we can't account for, we drop the whole
  * summary rather than show a number we can't stand behind.
  */
-export function summaryIsGrounded(summary: string, allowedCents: Set<number>, pages: PageText[]): boolean {
+export function summaryIsGrounded(
+  summary: string,
+  allowedCents: Set<number>,
+  pages: PageText[],
+): boolean {
   const doc = pages.flatMap((p) => p.lines).join(" ");
   const amounts = summary.match(/\$\s?\d[\d,]*(?:\.\d{1,2})?/g) ?? [];
   for (const a of amounts) {
@@ -127,7 +152,8 @@ export function summaryIsGrounded(summary: string, allowedCents: Set<number>, pa
     // Allow amounts that literally appear in the document text, any formatting.
     const plain = digits.replace(/\.00$/, "");
     const withCommas = Number(plain).toLocaleString("en-US");
-    if (doc.includes(a.trim()) || doc.includes("$" + withCommas) || doc.includes(withCommas)) continue;
+    if (doc.includes(a.trim()) || doc.includes("$" + withCommas) || doc.includes(withCommas))
+      continue;
     return false;
   }
   return true;
@@ -143,7 +169,11 @@ export function extractJson(text: string): unknown | null {
     const start = c.indexOf("{");
     const end = c.lastIndexOf("}");
     if (start === -1 || end <= start) continue;
-    try { return JSON.parse(c.slice(start, end + 1)); } catch { /* try next */ }
+    try {
+      return JSON.parse(c.slice(start, end + 1));
+    } catch {
+      /* try next */
+    }
   }
   return null;
 }

@@ -1,6 +1,6 @@
 "use client";
 /**
- * Browser-only PDF text extraction. The PDF and OCR run in the visitor's browser. Optional AI review is a separate, explicit action.
+ * Browser-only PDF text extraction. The PDF and OCR run in the visitor's browser; quote text stays local.
  *
  * Key problem: PDF.js returns positioned text fragments, not lines. A table row like
  *   "Dumpster ........ $875.00"

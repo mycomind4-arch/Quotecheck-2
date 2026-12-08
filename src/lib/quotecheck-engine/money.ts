@@ -58,7 +58,7 @@ export const MONEY_RE = new RegExp(
     // bare: must have exactly two decimals
     String.raw`\(?[-−–]?(?<![\d.,$])(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}(?![\d])(?!\s?%)\)?`,
   ].join("|"),
-  "g"
+  "g",
 );
 
 export function findMoney(line: string): { raw: string; cents: number; index: number }[] {

@@ -37,10 +37,14 @@ export function computeScore(findings: Finding[], ledger: LedgerResult): TrustSc
   value = Math.max(0, Math.min(100, Math.round(value)));
   const grade = value >= 90 ? "A" : value >= 78 ? "B" : value >= 62 ? "C" : value >= 45 ? "D" : "F";
   const verdict =
-    grade === "A" ? "Looks solid. Confirm the remaining details and you are in good shape."
-    : grade === "B" ? "Generally sound, with a few things to nail down before signing."
-    : grade === "C" ? "Real gaps. Get these resolved in writing before you sign."
-    : grade === "D" ? "Significant concerns. Do not sign until the contractor answers these."
-    : "Serious problems. Get another quote and do not pay anything yet.";
+    grade === "A"
+      ? "Looks solid. Confirm the remaining details and you are in good shape."
+      : grade === "B"
+        ? "Generally sound, with a few things to nail down before signing."
+        : grade === "C"
+          ? "Real gaps. Get these resolved in writing before you sign."
+          : grade === "D"
+            ? "Significant concerns. Do not sign until the contractor answers these."
+            : "Serious problems. Get another quote and do not pay anything yet.";
   return { value, grade, verdict, breakdown };
 }

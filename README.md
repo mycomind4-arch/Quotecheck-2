@@ -1,13 +1,13 @@
 # QuoteCheck 2
 
-A local-first contractor quote investigation app. The TanStack Start interface is backed by the analysis engine and optional Cloudflare AI review from the original QuoteCheck project.
+A local-first contractor quote investigation app. The TanStack Start interface is backed by the original deterministic analysis engine. The free release uses no paid AI API, payment provider, or metered third-party service.
 
 ## Run locally
 
 Requires Node.js 22 or newer.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -19,7 +19,7 @@ npm run typecheck
 npm run build
 ```
 
-The development server prints the local URL. The normal analysis flow works locally; the optional Cloudflare AI second opinion needs a Worker runtime with the AI binding configured.
+The development server prints the local URL. Quote analysis, OCR, comparison, PDF viewing, and report generation run locally in the browser.
 
 ## What is integrated
 
@@ -28,12 +28,12 @@ The development server prints the local URL. The normal analysis flow works loca
 - **Evidence-aware reports:** findings retain the original extracted passage and page number. The viewer can search embedded PDF text and jump to a highlighted passage.
 - **Real PDF viewer:** Lector renders the original PDF with page virtualization, selectable text, search, and highlight overlays.
 - **Downloadable investigation report:** React PDF creates a multi-page report containing the score, findings, source excerpts, ledger, reconciliations, and questions.
-- **Optional AI second opinion:** only after the user clicks the AI review control, extracted page text is sent to the same-origin `/api/review` route. The server reruns the deterministic analysis and validates AI quotations against the extracted text. AI never modifies the ledger or score.
+- **Free, local-first operation:** the released workflow does not call a paid AI API or send quote text to a third-party AI service. Analysis, OCR, viewing, comparison, and report generation run in the browser.
 - **Comparison:** up to four analyzed quotes can be compared side by side.
 
 ## Privacy boundaries
 
-The normal PDF extraction, OCR, deterministic analysis, document preview, and report generation run in the browser. The original PDF is never sent to the AI endpoint. Optional AI review sends extracted text only after an explicit user action. AI review may be unavailable outside the configured Cloudflare Worker runtime.
+PDF extraction, OCR, deterministic analysis, document preview, comparison, and report generation run in the browser. The original PDF and extracted quote text are not sent to a third-party AI service.
 
 Lector's text search uses text embedded in the PDF. Scanned-image pages are still processed by QuoteCheck's local OCR engine, but their OCR text is not yet injected into Lector's searchable text layer. On those pages, use the extracted evidence in the report and inspect the indicated page in the PDF viewer.
 
@@ -43,12 +43,12 @@ PDF.js worker, character maps, standard fonts, ICC profiles, and image decoders 
 
 - `src/routes/index.tsx`: editorial homepage and upload workflow entry point.
 - `src/routes/how-it-works.tsx`, `what-we-check.tsx`, `samples.tsx`, `faq.tsx`, `privacy.tsx`, `terms.tsx`, and `contact.tsx`: actual informational pages linked from the main navigation and footer.
-- `src/routes/api.review.ts`: optional AI review endpoint.
+- `src/routes/api.review.ts`: disabled AI-review endpoint stub; it returns HTTP 503 and does not process quote text.
 - `src/components/quotecheck/quote-input.tsx`: upload, paste, local processing, multi-quote comparison.
 - `src/components/quotecheck/lector-pdf-viewer.tsx`: browser-only viewer loader.
 - `src/components/quotecheck/lector-pdf-viewer-inner.tsx`: Lector viewer and evidence search.
 - `src/components/quotecheck/report-pdf.tsx`: downloadable report generator.
-- `src/lib/quotecheck-engine/`: ported original analysis engine, extraction, AI verification, and regression tests.
+- `src/lib/quotecheck-engine/`: original analysis engine, PDF extraction, scoring, and regression tests.
 - `scripts/sync-pdfjs-assets.mjs`: self-hosted PDF.js asset synchronization.
 - `scripts/sync-tesseract-assets.mjs`: downloads and verifies the pinned Tesseract runtime assets during install.
 
